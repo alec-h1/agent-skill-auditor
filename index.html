@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Skill Auditor</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --content: #f1f4f8;
+      --border: #d0d7de;
+      --card-border: #e5e9ef;
+      --fg: #1f2328;
+      --muted: #59636e;
+      --code: #0a3069;
+      --primary: #0969da;
+      --primary-fg: #ffffff;
+      --secondary: #eef2f6;
+      --secondary-fg: #1f2328;
+      --link: #0969da;
+      --success: #1a7f37;
+      --warning: #9a6700;
+      --error: #cf222e;
+      --shadow: 0 1px 2px rgba(31, 35, 40, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117;
+        --card: #161b22;
+        --content: #0d1117;
+        --border: #30363d;
+        --card-border: #21262d;
+        --fg: #e6edf3;
+        --muted: #8b949e;
+        --code: #79c0ff;
+        --primary: #2f81f7;
+        --primary-fg: #ffffff;
+        --secondary: #21262d;
+        --secondary-fg: #e6edf3;
+        --link: #58a6ff;
+        --success: #3fb950;
+        --warning: #d29922;
+        --error: #f85149;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0d1117;
+      --card: #161b22;
+      --content: #0d1117;
+      --border: #30363d;
+      --card-border: #21262d;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --code: #79c0ff;
+      --primary: #2f81f7;
+      --primary-fg: #ffffff;
+      --secondary: #21262d;
+      --secondary-fg: #e6edf3;
+      --link: #58a6ff;
+      --success: #3fb950;
+      --warning: #d29922;
+      --error: #f85149;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, textarea.code-editor, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    code { color: var(--code); font-size: 12px; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 640px) { .container { padding: 24px; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .header { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 13px; font-weight: 650; }
+    .subtitle { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-ghost { background: var(--content); color: var(--muted); }
+    .btn-ghost:hover { color: var(--fg); }
+    .btn-sm { padding: 4px 9px; border-radius: 6px; }
+
+    select.input, input.input {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--fg);
+      outline: none;
+    }
+    select.input:focus, input.input:focus, textarea.code-editor:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .tabs-left { display: flex; gap: 4px; }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--fg); }
+    .tab-btn.active { color: var(--fg); border-bottom-color: var(--primary); }
+    .tab-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .tabs-right { display: none; gap: 8px; padding-bottom: 6px; }
+    @media (min-width: 640px) { .tabs-right { display: flex; } }
+
+    .hidden { display: none !important; }
+    .section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 1024px) {
+      .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .metric-card { padding: 12px 14px; }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); gap: 8px; }
+    .metric-val { font-variant-numeric: tabular-nums; color: var(--fg); font-weight: 600; }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+
+    /* Main Split */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    textarea.code-editor {
+      width: 100%;
+      min-height: 360px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      color: var(--fg);
+      resize: vertical;
+      tab-size: 2;
+      outline: none;
+    }
+    .drop-active { outline: 2px dashed var(--primary); outline-offset: -4px; }
+
+    .bundled-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .bundled-row input { flex: 1; min-width: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .chip button { background: none; border: none; cursor: pointer; color: var(--muted); padding: 0 2px; font-size: 14px; line-height: 1; }
+    .chip button:hover { color: var(--fg); }
+
+    .filter-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .filter-btn {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: var(--content);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .findings-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 2px; }
+    .finding {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .finding-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .finding p { margin: 0; }
+
+    .rubric-row {
+      padding: 10px 0;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .rubric-row { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+    .rubric-pills { display: flex; gap: 4px; flex-shrink: 0; }
+    .rubric-pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--card-border); font-size: 12px; }
+    th { border-bottom-color: var(--border); color: var(--muted); font-weight: 600; }
+    .text-center { text-align: center; }
+
+    pre.export-box {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--content);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .mobile-actions { display: flex; gap: 8px; }
+    .mobile-actions .btn { flex: 1; padding: 9px 12px; }
+    @media (min-width: 640px) { .mobile-actions { display: none; } }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+    }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 0 12px;
+    }
+    footer a { color: var(--link); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="card header">
+      <div>
+        <div class="title-row">
+          <h1>Agent Skill Auditor</h1>
+          <span id="headerReadiness" class="pill">Ship Ready</span>
+        </div>
+        <p class="subtitle">
+          Audit <code>SKILL.md</code> and bundled resources against Agent Skills Best Practices — runs 100% locally in your browser.
+        </p>
+      </div>
+      <div class="actions">
+        <label class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Open Folder
+          <input id="folderInput" type="file" webkitdirectory multiple class="hidden" />
+        </label>
+        <label class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Upload File
+          <input id="fileInput" type="file" accept=".md,.txt,.py,.sh,.js,.mjs,.ts,.json,.yaml,.yml" multiple class="hidden" />
+        </label>
+        <select id="presetSelect" aria-label="Load sample skill" class="input">
+          <option value="">Load sample...</option>
+          <option value="debug-optimize-lcp">Sample: debug-optimize-lcp (orphans + filler)</option>
+          <option value="docusign-build">Sample: docusign-build (dense prose)</option>
+          <option value="migrate-workflows">Sample: migrate-workflows (no validator)</option>
+          <option value="skill-craft">Sample: skill-craft (clean lean)</option>
+          <option value="skill-audit">Sample: skill-audit (progressive disclosure)</option>
+        </select>
+        <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle light/dark theme">Theme</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs-bar">
+      <div class="tabs-left">
+        <button data-tab="workbench" class="tab-btn active">Audit Workbench</button>
+        <button data-tab="compare" class="tab-btn">Compare Skills <span id="compareBadge" class="tab-badge">0</span></button>
+        <button data-tab="export" class="tab-btn">Report &amp; Fix Prompt</button>
+      </div>
+      <div class="tabs-right">
+        <button id="pinCurrentBtn" class="btn btn-sm">+ Pin to Compare</button>
+        <button id="copyPromptTopBtn" class="btn btn-sm btn-ghost">Copy Fix Prompt</button>
+      </div>
+    </nav>
+
+    <!-- TAB 1: WORKBENCH -->
+    <section id="tab-workbench" class="section">
+      <!-- Metrics -->
+      <div class="metrics-grid">
+        <div class="card metric-card">
+          <div class="metric-top">
+            <span>Line Budget</span>
+            <span id="lineCountLabel" class="mono metric-val">0 / 500</span>
+          </div>
+          <div class="bar-track"><div id="lineBar" class="bar-fill" style="width:0%;background:var(--success);"></div></div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-top">
+            <span>Est. Tokens</span>
+            <span id="tokenCountLabel" class="mono metric-val">~0 / 5,000</span>
+          </div>
+          <div class="bar-track"><div id="tokenBar" class="bar-fill" style="width:0%;background:var(--success);"></div></div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-top"><span>Findings</span></div>
+          <div class="mono" style="margin-top:6px;display:flex;gap:12px;font-size:12px;font-variant-numeric:tabular-nums;">
+            <span style="color:var(--error);font-weight:650;"><span id="errCount">0</span> err</span>
+            <span style="color:var(--warning);font-weight:650;"><span id="warnCount">0</span> warn</span>
+            <span style="color:var(--muted);"><span id="infoCount">0</span> info</span>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-top"><span>Bundled Files</span></div>
+          <div class="mono" style="margin-top:6px;display:flex;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums;">
+            <span id="bundledCountLabel" style="font-weight:650;">0 files</span>
+            <span id="orphanCountLabel" style="color:var(--success);">0 orphaned</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split Workspace -->
+      <div class="split-grid">
+        <!-- Left -->
+        <div class="col">
+          <div id="dropZone" class="card">
+            <div class="panel-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2>SKILL.md</h2>
+                <input id="folderNameInput" type="text" placeholder="folder-name (optional)" aria-label="Skill folder name" class="input mono" style="width:170px;padding:4px 8px;" />
+              </div>
+              <button id="clearEditorBtn" class="btn btn-sm btn-ghost">Clear</button>
+            </div>
+            <p class="muted" style="margin:0 0 10px;">
+              Paste or edit <code>SKILL.md</code> below, drag &amp; drop files here, or click <strong>Open Folder</strong> above to inspect a full skill directory.
+            </p>
+            <textarea id="skillEditor" spellcheck="false" class="code-editor" placeholder="---&#10;name: my-skill&#10;description: What this skill does and when to use it.&#10;---&#10;&#10;# My Skill"></textarea>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <h2>Bundled Files (Progressive Disclosure Check)</h2>
+              <span class="muted">references/ · scripts/ · assets/</span>
+            </div>
+            <div class="bundled-row">
+              <input id="addBundledInput" type="text" placeholder="e.g. references/api-errors.md or scripts/validate.py" class="input mono" />
+              <button id="addBundledBtn" class="btn">+ Add</button>
+            </div>
+            <div id="bundledList" class="chips"></div>
+          </div>
+        </div>
+
+        <!-- Right -->
+        <div class="col">
+          <div class="card">
+            <div class="panel-head">
+              <h2>Live Audit Findings</h2>
+              <div class="filter-group">
+                <button data-filter="all" class="filter-btn active">All</button>
+                <button data-filter="error" class="filter-btn">Errors</button>
+                <button data-filter="warning" class="filter-btn">Warnings</button>
+                <button data-filter="info" class="filter-btn">Info</button>
+              </div>
+            </div>
+            <div id="findingsList" class="findings-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-head">
+              <div>
+                <h2>7-Dimension Best Practices Rubric</h2>
+                <p class="muted" style="margin:2px 0 0;">Auto-scored from checks — click any pill to apply your human judgment.</p>
+              </div>
+              <button id="resetRubricBtn" style="background:none;border:none;color:var(--link);font-size:12px;cursor:pointer;">Reset auto-scores</button>
+            </div>
+            <div id="rubricChart" style="margin-bottom:8px;"></div>
+            <div id="rubricRows"></div>
+          </div>
+
+          <div class="mobile-actions">
+            <button id="pinCurrentMobileBtn" class="btn">+ Pin to Compare</button>
+            <button id="copyPromptMobileBtn" class="btn btn-primary">Copy Fix Prompt</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPARE -->
+    <section id="tab-compare" class="section hidden">
+      <div class="card">
+        <div class="panel-head">
+          <div>
+            <h2 style="font-size:15px;">Side-by-Side Skill Comparison</h2>
+            <p class="muted" style="margin:2px 0 0;">Pin audited skills to compare readiness, budget, and rubric ratings side-by-side.</p>
+          </div>
+          <div class="actions">
+            <button id="pinFromCompareBtn" class="btn btn-primary">+ Pin Current</button>
+            <button id="loadAllSamplesBtn" class="btn">Load 3 Audited Samples</button>
+            <button id="clearCompareBtn" class="btn btn-ghost">Clear All</button>
+          </div>
+        </div>
+        <div id="compareContainer" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXPORT -->
+    <section id="tab-export" class="section hidden">
+      <div class="split-grid">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <h2 style="font-size:15px;">Markdown Audit Report</h2>
+              <p class="muted" style="margin:2px 0 0;">Formatted for PR reviews, docs, or sharing.</p>
+            </div>
+            <div class="actions">
+              <button id="copyMdBtn" class="btn btn-sm btn-primary">Copy MD</button>
+              <button id="downloadMdBtn" class="btn btn-sm">.md</button>
+              <button id="downloadJsonBtn" class="btn btn-sm">.json</button>
+            </div>
+          </div>
+          <pre id="markdownPreview" class="export-box"></pre>
+        </div>
+
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <h2 style="font-size:15px;">Ready-to-Paste <code>skill-craft</code> Rewrite Prompt</h2>
+              <p class="muted" style="margin:2px 0 0;">Paste into Antigravity to fix every detected defect cleanly.</p>
+            </div>
+            <button id="copyRewriteBtn" class="btn btn-sm btn-primary">Copy Prompt</button>
+          </div>
+          <pre id="rewritePromptPreview" class="export-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Grounded in <a href="https://agentskills.io/skill-creation/best-practices" target="_blank" rel="noopener">Agent Skills Best Practices</a> ·
+      <a href="https://github.com/alec-h1/agent-skill-auditor" target="_blank" rel="noopener">Source &amp; Python CLI on GitHub</a> ·
+      Zero network calls — your files never leave your browser.
+    </footer>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      'debug-optimize-lcp': {
+        folder: 'debug-optimize-lcp',
+        bundled: [
+          'references/elements-and-size.md',
+          'references/lcp-breakdown.md',
+          'references/lcp-snippets.md',
+          'references/optimization-strategies.md',
+        ],
+        scripts: {},
+        content: `---
+name: debug-optimize-lcp
+description: Guides debugging and optimizing Largest Contentful Paint (LCP) using Chrome DevTools MCP tools. Use this skill whenever the user asks about LCP performance, slow page loads, Core Web Vitals optimization, or wants to understand why their page's main content takes too long to appear. Also use when the user mentions "largest contentful paint", "page load speed", "CWV", or wants to improve how fast their hero image or main content renders.
+---
+## What is LCP and why it matters
+
+Largest Contentful Paint (LCP) measures how quickly a page's main content becomes visible. It's the time from navigation start until the largest image or text block renders in the viewport.
+
+- **Good**: 2.5 seconds or less
+- **Needs improvement**: 2.5–4.0 seconds
+- **Poor**: greater than 4.0 seconds
+
+## Debugging Workflow
+
+### Step 1: Record a Performance Trace
+1. \`navigate_page\` with \`pageId\` to the target URL.
+2. \`performance_start_trace\` with \`pageId\`, \`reload: true\` and \`autoStop: true\`.
+
+### Step 2: Analyze LCP Insights
+Call \`performance_analyze_insight\` with \`LCPBreakdown\`, \`DocumentLatency\`, \`RenderBlocking\`, and \`LCPDiscovery\`.
+
+### Step 3: Identify the LCP Element
+Use \`evaluate_script\` and the snippet in [references/lcp-snippets.md](references/lcp-snippets.md).
+
+### Step 4: Check the Network Waterfall
+Call \`list_network_requests\` and \`get_network_request\` for the LCP resource.
+
+## Verifying Fixes & Emulation
+Re-run \`performance_start_trace\` with \`reload: true\` and compare the subpart breakdown. Test under \`emulate\` with Fast 3G and 4x CPU throttling.`
+      },
+      'docusign-build': {
+        folder: 'docusign-build',
+        bundled: [
+          'references/cli-skills.md',
+          'references/developer-resources.md',
+          'scripts/check-project.mjs',
+        ],
+        scripts: {
+          'scripts/check-project.mjs': '// non-interactive project inspector\nconsole.log(JSON.stringify({ ok: true }));\n'
+        },
+        content: `---
+name: docusign-build
+description: Build or extend Docusign integration code in an application, including template-based signing and envelope status. Use for implementation requests, rather than requests only to send an agreement.
+---
+Help the developer implement a working application feature, not merely perform its business action through MCP.
+
+1. Inspect the application's language, framework, dependency versions, authentication approach, and existing Docusign integration. Ask only for requirements that cannot be inferred.
+2. Read \`references/developer-resources.md\` in this skill for authoritative starting points and \`references/cli-skills.md\` when Agreement Manager or package workflows are involved. Retrieve the current relevant documentation before choosing API parameters, SDK methods, OAuth scopes, or deployment requirements. If retrieval fails, identify what remains unverified instead of inventing details.
+3. Implement using the project's conventions and the documented SDK/API. Resolve account and API base URI from authenticated account information; do not assume one account or hardcode a production shard. Keep developer and production settings separate. Verify any proposed SDK version from official package metadata and include the direct source and checked version; do not use an unverified "latest 6.x" claim. Treat signature/date tabs according to their documented type, not as generic text fields. Also inspect the actual template roles and required fields through available tools or user-supplied metadata without inventing role names, IDs, or field mappings.
+4. Verify the feature through its application path. Reuse relevant tests, distinguish mocked from live results, and record remaining manual steps. Do not retry an ambiguous send until its outcome is checked via \`transactionId\`.
+
+If local setup is unclear, run \`node scripts/check-project.mjs <project-path>\`.
+
+## Observed Failure Points
+- Fetch the relevant official page; a copied link is not evidence its contents were checked.
+- Separate the API actor from the signing recipient when selecting OAuth grant type.
+- Persist a unique \`transactionId\` before POST and reconcile before any retry.`
+      },
+      'migrate-workflows': {
+        folder: 'migrate-workflows',
+        bundled: [],
+        scripts: {},
+        content: `---
+name: migrate-workflows
+description: Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files.
+---
+# Migrate Workflows to Skills
+
+Workflows (\`.agents/workflows/*.md\`) are deprecated. Skills provide slash command support, semantic discovery, and multi-file capabilities.
+
+## Step 1: Discover Existing Workflows
+Scan global (\`~/.gemini/config/global_workflows/*.md\`) and workspace (\`.agents/workflows/*.md\`) directories and list pending vs. already migrated workflows in a table.
+
+## Step 2: Convert Each Workflow to a Skill
+1. If \`<target_dir>/<name>/SKILL.md\` already exists, do not overwrite it.
+2. Read the legacy file and write standard YAML frontmatter with \`name\` and \`description\`.
+3. Rename the legacy file to \`<name>.md.bak\` instead of deleting it.
+
+## Step 3: Confirm
+Summarize newly migrated skills, skipped skills, and archived \`.md.bak\` files.`
+      },
+      'skill-craft': {
+        folder: 'skill-craft',
+        bundled: [],
+        scripts: {},
+        content: `---
+name: skill-craft
+description: >-
+  Drafts, extracts, or refactors Agent Skills (SKILL.md) grounded in real
+  workflows, execution traces, and project artifacts. Use when creating a new
+  skill, turning a completed task or runbook into a reusable skill, or
+  rewriting a skill after an audit. Don't use for read-only scoring, comparing,
+  or auditing existing skills (use skill-audit), or for general project docs
+  and always-on rules.
+---
+
+# Skill Craft
+
+Build focused, context-efficient Agent Skills grounded in real expertise rather than generic model knowledge.
+
+## Workflow
+1. **Ground in real expertise first** — Extract from hands-on tasks or synthesize from real runbooks, schemas, reviews, and failure cases.
+2. **Scope a coherent unit & write a sharp trigger** — State what it does, when to use it, and \`Don't use for...\` boundaries.
+3. **Draft with context economy & calibrated control** — Cut what the agent already knows; match specificity to fragility; pick defaults over menus; use opt-in patterns only when warranted.
+4. **Refine from real execution** — Test on real tasks, inspect execution traces, validate outputs, and fold manual corrections into Gotchas.
+
+## Gotchas
+- **Avoid over-engineering:** A 30-line skill rarely needs \`references/\` or \`scripts/\`.
+- **No orphaned files:** Reference every bundled file in \`SKILL.md\` with an explicit load trigger.
+- **YAML traps:** Quote \`description\` (or use \`>-\`) if it contains \`: \`; avoid angle brackets.`
+      },
+      'skill-audit': {
+        folder: 'skill-audit',
+        bundled: ['references/audit-rubric.md', 'scripts/check_skill.py'],
+        scripts: { 'scripts/check_skill.py': 'import sys\nprint("PASS")\n' },
+        content: `---
+name: skill-audit
+description: >-
+  Audits, scores, and compares existing Agent Skills (SKILL.md and bundled
+  resources) against Agent Skills best practices for context economy,
+  trigger quality, progressive disclosure, calibrated control, and structural
+  defects. Use when reviewing, grading, or diagnosing one or more existing
+  skills without rewriting them yet. Don't use when drafting a new skill from
+  scratch or applying edits (use skill-craft).
+---
+
+# Skill Audit
+
+Perform a read-only, evidence-based audit of one or more existing Agent Skills.
+
+## Workflow
+1. **Gather skill contents & file inventory** — Read \`SKILL.md\` and list bundled files.
+2. **Run deterministic structural checks** — Run \`python3 scripts/check_skill.py <path-to-skill-dir>\`.
+3. **Load the scoring rubric** — Read [references/audit-rubric.md](references/audit-rubric.md) before grading.
+4. **Produce the audit report** — Output scorecard table, evidence-backed gaps, and top fixes.
+
+## Gotchas
+- **Don't penalize lean skills:** Mark Progressive Disclosure as \`N/A\` when a compact skill doesn't need extra files.
+- **Always flag orphaned bundled files** never mentioned in \`SKILL.md\`.`
+      }
+    };
+
+    const DIMENSIONS = [
+      { key: 'trigger_description', label: 'Trigger & description', hint: 'What it does, natural user phrasings, negative boundaries, valid YAML' },
+      { key: 'real_expertise', label: 'Real expertise & signal', hint: 'Domain-specific conventions & edge cases vs. generic textbook filler' },
+      { key: 'context_economy', label: 'Context economy', hint: 'Under 500 lines / ~5,000 tokens; omits what the agent already knows' },
+      { key: 'progressive_disclosure', label: 'Progressive disclosure', hint: 'Zero orphaned files, valid links, explicit load triggers (N/A if lean)' },
+      { key: 'calibrated_control', label: 'Calibrated control', hint: 'Specificity matched to fragility; defaults over menus; non-interactive scripts' },
+      { key: 'failure_defenses', label: 'Failure-mode defenses', hint: 'Concrete inline Gotchas + validation loops / dry-runs on mutations' },
+      { key: 'structural_fitness', label: 'Structural fitness', hint: 'Scannable under long context; avoids dense multi-constraint prose walls' },
+    ];
+    const RATINGS = ['Strong', 'Moderate', 'Weak', 'N/A'];
+
+    const FIX_HINTS = {
+      MISSING_FRONTMATTER: 'Add YAML frontmatter delimited by --- at the top with name and description.',
+      UNCLOSED_FRONTMATTER: 'Add a closing --- line after your frontmatter fields.',
+      UNQUOTED_COLON: 'Use a folded block scalar (description: >-) or wrap the value in double quotes.',
+      MISSING_NAME: 'Add name: your-skill-name (lowercase, hyphenated) to frontmatter.',
+      INVALID_NAME_FORMAT: 'Use lowercase letters, numbers, and hyphens only (e.g. my-skill).',
+      NAME_DIR_MISMATCH: 'Rename either the folder or the frontmatter name so they match exactly.',
+      MISSING_DESCRIPTION: 'Add a description stating what the skill does and when to trigger it.',
+      ANGLE_BRACKETS_IN_DESC: 'Remove < and > characters from description so XML-strict clients accept it.',
+      SHORT_DESCRIPTION: 'Expand description with real user phrases that should activate this skill.',
+      MISSING_TRIGGER_WHEN: 'Add an explicit trigger phrase like "Use when the user asks to...".',
+      MISSING_TRIGGER_BOUNDARY: 'If sibling skills overlap, add "Don\'t use for X (use other-skill)".',
+      OVER_LINE_LIMIT: 'Move detailed specs/examples to references/ and link them conditionally from SKILL.md.',
+      NEAR_LINE_LIMIT: 'Trim redundant prose or split optional reference material into references/.',
+      OVER_TOKEN_LIMIT: 'Split large reference blocks into references/ files loaded only when needed.',
+      NEAR_TOKEN_LIMIT: 'Audit for generic explanations the agent already knows and trim them.',
+      ORPHANED_FILE: 'Either link this file in SKILL.md with a clear load condition ("Read ... when ..."), or delete it.',
+      BROKEN_LINK: 'Create the missing file or fix the relative path in SKILL.md.',
+      VAGUE_REFERENCE_TRIGGER: 'Replace "see references/ for details" with an explicit trigger: "Read references/X.md when Y occurs."',
+      INTERACTIVE_SCRIPT: 'Accept arguments via CLI flags or stdin instead of interactive prompts.',
+      GENERIC_FILLER: 'Cut textbook explanations/platitudes; replace with concrete project/tool specifics.',
+      DENSE_PROSE_WALL: 'Break multi-constraint paragraphs into short scannable bullets or lift invariants into ## Gotchas.',
+      NO_GOTCHAS_SECTION: 'Add a short ## Gotchas section capturing counter-intuitive traps from real runs.',
+    };
+
+    let state = {
+      folderName: '',
+      content: '',
+      bundledFiles: [],
+      scriptContents: {},
+      filter: 'all',
+      manualRubric: {},
+      pinned: [],
+      lastAudit: null,
+    };
+
+    // Theme toggle
+    function initTheme() {
+      const saved = localStorage.getItem('skill-auditor-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+      updateThemeBtn();
+    }
+    function isDark() {
+      const explicit = document.documentElement.getAttribute('data-theme');
+      if (explicit) return explicit === 'dark';
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    function updateThemeBtn() {
+      document.getElementById('themeToggleBtn').textContent = isDark() ? '☀ Light' : '☾ Dark';
+    }
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('skill-auditor-theme', next);
+      updateThemeBtn();
+    });
+
+    function parseFrontmatter(text) {
+      const issues = [];
+      if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
+        issues.push({ severity: 'error', category: 'frontmatter', code: 'MISSING_FRONTMATTER', message: "SKILL.md must start with YAML frontmatter ('---')." });
+        return { fields: {}, body: text, issues };
+      }
+      const lines = text.split(/\r?\n/);
+      let endIdx = -1;
+      for (let i = 1; i < lines.length; i++) {
+        if (lines[i].trim() === '---') { endIdx = i; break; }
+      }
+      if (endIdx === -1) {
+        issues.push({ severity: 'error', category: 'frontmatter', code: 'UNCLOSED_FRONTMATTER', message: "Opening frontmatter '---' has no closing '---'." });
+        return { fields: {}, body: text, issues };
+      }
+      const fmLines = lines.slice(1, endIdx);
+      const body = lines.slice(endIdx + 1).join('\n');
+      const fields = {};
+      let i = 0;
+      while (i < fmLines.length) {
+        const raw = fmLines[i];
+        if (!raw.trim() || raw.trim().startsWith('#')) { i++; continue; }
+        const m = raw.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
+        if (!m) { i++; continue; }
+        const key = m[1], val = m[2].trim();
+        if (['>', '>-', '|', '|-'].includes(val)) {
+          const block = [];
+          i++;
+          while (i < fmLines.length && (fmLines[i].startsWith(' ') || fmLines[i].startsWith('\t') || fmLines[i].trim() === '')) {
+            if (fmLines[i].trim()) block.push(fmLines[i].trim());
+            i++;
+          }
+          fields[key] = block.join(' ');
+          continue;
+        }
+        if (val && !((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))) {
+          if (val.includes(': ')) {
+            issues.push({ severity: 'error', category: 'frontmatter', code: 'UNQUOTED_COLON', message: `Frontmatter '${key}' contains unquoted ': ' which breaks strict YAML parsers.` });
+          }
+        }
+        fields[key] = val.replace(/^["']|["']$/g, '');
+        i++;
+      }
+      return { fields, body, issues };
+    }
+
+    function runAudit(content, folderName, bundledFiles, scriptContents) {
+      const text = content || '';
+      const lines = text ? text.split(/\r?\n/).length : 0;
+      const estTokens = text ? Math.max(1, Math.floor(text.length / 4)) : 0;
+      const issues = [];
+
+      if (lines > 500) issues.push({ severity: 'error', category: 'budget', code: 'OVER_LINE_LIMIT', message: `SKILL.md is ${lines} lines (recommended max: 500).` });
+      else if (lines > 400) issues.push({ severity: 'warning', category: 'budget', code: 'NEAR_LINE_LIMIT', message: `SKILL.md is ${lines} lines (approaching 500-line guideline).` });
+
+      if (estTokens > 5000) issues.push({ severity: 'error', category: 'budget', code: 'OVER_TOKEN_LIMIT', message: `SKILL.md is ~${estTokens.toLocaleString()} tokens (recommended max: 5,000).` });
+      else if (estTokens > 4000) issues.push({ severity: 'warning', category: 'budget', code: 'NEAR_TOKEN_LIMIT', message: `SKILL.md is ~${estTokens.toLocaleString()} tokens (approaching 5,000-token guideline).` });
+
+      const { fields, body, issues: fmIssues } = parseFrontmatter(text);
+      issues.push(...fmIssues);
+
+      const name = (fields.name || '').trim();
+      const desc = (fields.description || '').trim();
+      const folder = (folderName || '').trim();
+
+      if (!name) {
+        issues.push({ severity: 'error', category: 'frontmatter', code: 'MISSING_NAME', message: "Frontmatter is missing required 'name' field." });
+      } else {
+        if (!/^[a-z0-9][a-z0-9_-]*$/.test(name)) issues.push({ severity: 'warning', category: 'frontmatter', code: 'INVALID_NAME_FORMAT', message: `Skill name '${name}' should be lowercase alphanumeric with hyphens.` });
+        if (folder && folder !== name) issues.push({ severity: 'warning', category: 'frontmatter', code: 'NAME_DIR_MISMATCH', message: `Skill name '${name}' does not match folder name '${folder}'.` });
+      }
+
+      if (!desc) {
+        issues.push({ severity: 'error', category: 'trigger', code: 'MISSING_DESCRIPTION', message: "Frontmatter is missing required 'description' field." });
+      } else {
+        if (desc.includes('<') || desc.includes('>')) issues.push({ severity: 'warning', category: 'trigger', code: 'ANGLE_BRACKETS_IN_DESC', message: "Description contains '<' or '>' (rejected as XML-like tags by some clients)." });
+        if (desc.length < 40) issues.push({ severity: 'warning', category: 'trigger', code: 'SHORT_DESCRIPTION', message: `Description is very brief (${desc.length} chars); include both what it does and when to trigger.` });
+        if (!/\b(?:use\s+(?:this\s+skill\s+)?when|use\s+for|trigger\s+when|activate\s+when|invoke\s+when)\b/i.test(desc)) issues.push({ severity: 'info', category: 'trigger', code: 'MISSING_TRIGGER_WHEN', message: "Description doesn't explicitly state when to activate (e.g., 'Use when...')." });
+        if (!/\b(?:don'?t\s+use|do\s+not\s+use|not\s+for|rather\s+than)\b/i.test(desc)) issues.push({ severity: 'info', category: 'trigger', code: 'MISSING_TRIGGER_BOUNDARY', message: "No negative boundary ('Don't use for...'); consider adding one if sibling skills overlap." });
+      }
+
+      const normalizedBundled = [...new Set(bundledFiles.map(f => f.replace(/^\.\//, '').trim()).filter(Boolean))];
+      const orphanedFiles = [];
+      for (const rel of normalizedBundled) {
+        const base = rel.split('/').pop();
+        if (!body.includes(rel) && !body.includes(base)) {
+          orphanedFiles.push(rel);
+          issues.push({ severity: 'error', category: 'progressive_disclosure', code: 'ORPHANED_FILE', message: `Bundled file '${rel}' is never mentioned in SKILL.md (invisible to progressive disclosure).` });
+        }
+      }
+
+      const refMatches = body.match(/(?:(?:\.\/)?(?:references|scripts|assets|examples|resources)\/[A-Za-z0-9._\/\-]+)/g) || [];
+      const referenced = [...new Set(refMatches.map(r => r.replace(/^\.\//, '').replace(/[.,:;)`'"]+$/, '')))].filter(r => !r.endsWith('/'));
+      const brokenLinks = [];
+      for (const ref of referenced) {
+        if (!normalizedBundled.includes(ref)) {
+          brokenLinks.push(ref);
+          issues.push({ severity: 'error', category: 'progressive_disclosure', code: 'BROKEN_LINK', message: `SKILL.md references '${ref}', which is not in the bundled files list.` });
+        }
+      }
+
+      const vagueRe = /\b(?:see|check|refer to)\s+`?(?:\.\/)?(?:references|scripts|assets|examples|resources)\/`?\s*(?:for\s+(?:more\s+)?details?|folder|directory)?/ig;
+      let vm;
+      while ((vm = vagueRe.exec(body)) !== null) {
+        const lineStart = body.lastIndexOf('\n', vm.index) + 1;
+        const prefix = body.slice(lineStart, vm.index).toLowerCase();
+        if (/\b(?:never|avoid|don'?t|not)\b/.test(prefix)) continue;
+        issues.push({ severity: 'warning', category: 'progressive_disclosure', code: 'VAGUE_REFERENCE_TRIGGER', message: "Found generic directory pointer ('see references/ for details'); specify the exact load condition." });
+        break;
+      }
+
+      for (const rel of normalizedBundled) {
+        if (!rel.startsWith('scripts/')) continue;
+        const src = (scriptContents && scriptContents[rel]) || '';
+        if (!src) continue;
+        const lower = rel.toLowerCase();
+        const joined = src.split(/\r?\n/).filter(ln => !ln.trim().startsWith('#') && !ln.trim().startsWith('//')).join('\n');
+        if (lower.endsWith('.py') && /(?:^|[^.\w])input\s*\(/.test(joined)) {
+          issues.push({ severity: 'warning', category: 'scripts', code: 'INTERACTIVE_SCRIPT', message: `Script '${rel}' appears to call Python input(); agent shells are non-interactive.` });
+        } else if (/\.(sh|bash|zsh)$/.test(lower) && /\bread\s+-[a-zA-Z]*p\b/.test(joined)) {
+          issues.push({ severity: 'warning', category: 'scripts', code: 'INTERACTIVE_SCRIPT', message: `Script '${rel}' uses interactive shell 'read -p'; agent shells are non-interactive.` });
+        } else if (/\.(js|mjs|cjs|ts)$/.test(lower) && /\breadline\.createInterface\b/.test(joined)) {
+          issues.push({ severity: 'warning', category: 'scripts', code: 'INTERACTIVE_SCRIPT', message: `Script '${rel}' uses readline.createInterface; agent shells are non-interactive.` });
+        }
+      }
+
+      const fillerChecks = [
+        [/^#{1,3}\s+what\s+is\b/im, "Textbook intro heading ('What is ...') — omit basics the agent already knows."],
+        [/\bhandle\s+errors\s+appropriately\b/i, "Generic boilerplate ('handle errors appropriately') — specify concrete error handling."],
+        [/\bfollow\s+best\s+practices\b/i, "Generic boilerplate ('follow best practices') — replace with specific conventions."],
+      ];
+      for (const [re, msg] of fillerChecks) {
+        if (re.test(body)) issues.push({ severity: 'warning', category: 'context_economy', code: 'GENERIC_FILLER', message: msg });
+      }
+
+      const prose = body.replace(/```[\s\S]*?```/g, '');
+      const denseParagraphs = [];
+      for (const chunk of prose.split(/\n\s*\n/)) {
+        const blocks = [];
+        let current = [];
+        for (const rawLine of chunk.split(/\r?\n/)) {
+          const stripped = rawLine.trim();
+          if (!stripped) continue;
+          if (/^(?:[-*+]\s+|\d+\.\s+)/.test(stripped)) {
+            if (current.length) blocks.push(current.join(' '));
+            current = [stripped];
+          } else {
+            current.push(stripped);
+          }
+        }
+        if (current.length) blocks.push(current.join(' '));
+        for (const block of blocks) {
+          if (!block || /^(#|\||>|---)/.test(block)) continue;
+          const words = block.split(/\s+/);
+          if (words.length >= 80) {
+            const preview = words.slice(0, 12).join(' ') + '...';
+            denseParagraphs.push({ words: words.length, preview });
+            issues.push({ severity: 'warning', category: 'scannability', code: 'DENSE_PROSE_WALL', message: `Dense paragraph (${words.length} words) starting with "${preview}" — split constraints into bullets or Gotchas.` });
+          }
+        }
+      }
+
+      const hasGotchas = /^#{1,3}\s+.*(?:gotcha|pitfall|caveat|failure\s+point|common\s+mistake|anti-pattern|trap)/im.test(body);
+      const hasValidation = /\b(?:validat|verif|re-run|dry[- ]run|check\s+the\s+output|confirm\s+all|repeat\s+until|test\s+case)\w*\b/i.test(body);
+      if (!hasGotchas) issues.push({ severity: 'info', category: 'failure_defenses', code: 'NO_GOTCHAS_SECTION', message: 'No dedicated Gotchas / Pitfalls section found — consider adding recurring agent failure modes inline.' });
+
+      const codes = new Set(issues.map(i => i.code));
+      const fillerHits = issues.filter(i => i.code === 'GENERIC_FILLER').length;
+      const autoRubric = {
+        trigger_description:
+          ['MISSING_DESCRIPTION', 'MISSING_FRONTMATTER', 'UNCLOSED_FRONTMATTER', 'UNQUOTED_COLON'].some(c => codes.has(c)) ? 'Weak'
+          : ['SHORT_DESCRIPTION', 'ANGLE_BRACKETS_IN_DESC', 'MISSING_TRIGGER_WHEN'].some(c => codes.has(c)) ? 'Moderate'
+          : (codes.has('MISSING_TRIGGER_BOUNDARY') && desc.length < 120) ? 'Moderate' : 'Strong',
+        real_expertise: fillerHits >= 2 ? 'Weak' : fillerHits === 1 ? 'Moderate' : 'Strong',
+        context_economy:
+          (codes.has('OVER_LINE_LIMIT') || codes.has('OVER_TOKEN_LIMIT')) ? 'Weak'
+          : (codes.has('NEAR_LINE_LIMIT') || codes.has('NEAR_TOKEN_LIMIT') || fillerHits >= 1) ? 'Moderate' : 'Strong',
+        progressive_disclosure:
+          (normalizedBundled.length === 0 && lines <= 300 && !codes.has('BROKEN_LINK')) ? 'N/A'
+          : (codes.has('ORPHANED_FILE') || codes.has('BROKEN_LINK')) ? 'Weak'
+          : (codes.has('VAGUE_REFERENCE_TRIGGER') || (normalizedBundled.length === 0 && lines > 300)) ? 'Moderate' : 'Strong',
+        calibrated_control: codes.has('INTERACTIVE_SCRIPT') ? 'Moderate' : 'Strong',
+        failure_defenses: (hasGotchas && hasValidation) ? 'Strong' : (hasGotchas || hasValidation) ? 'Moderate' : 'Weak',
+        structural_fitness: denseParagraphs.length >= 2 ? 'Weak' : denseParagraphs.length === 1 ? 'Moderate' : 'Strong',
+      };
+
+      return { name: name || folder || 'untitled-skill', folder, lines, estTokens, bundledFiles: normalizedBundled, orphanedFiles, brokenLinks, hasGotchas, hasValidation, issues, autoRubric };
+    }
+
+    function effectiveRubric(audit) {
+      const merged = {};
+      for (const d of DIMENSIONS) merged[d.key] = state.manualRubric[d.key] || audit.autoRubric[d.key];
+      return merged;
+    }
+
+    function computeReadiness(audit, rubric) {
+      const errs = audit.issues.filter(i => i.severity === 'error').length;
+      const warns = audit.issues.filter(i => i.severity === 'warning').length;
+      if (errs > 0) return 'High-Impact Defects';
+      if (warns > 0 || Object.values(rubric).includes('Weak')) return 'Needs Refinement';
+      return 'Ship Ready';
+    }
+
+    function badgeStyle(rating) {
+      if (rating === 'Strong' || rating === 'Ship Ready') return 'color:var(--success);border-color:var(--success);background:color-mix(in srgb, var(--success) 12%, transparent);';
+      if (rating === 'Moderate' || rating === 'Needs Refinement') return 'color:var(--warning);border-color:var(--warning);background:color-mix(in srgb, var(--warning) 12%, transparent);';
+      if (rating === 'Weak' || rating === 'High-Impact Defects') return 'color:var(--error);border-color:var(--error);background:color-mix(in srgb, var(--error) 12%, transparent);';
+      return 'color:var(--muted);border-color:var(--border);background:var(--content);';
+    }
+
+    function sevColor(sev) { return sev === 'error' ? 'var(--error)' : sev === 'warning' ? 'var(--warning)' : 'var(--muted)'; }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function renderAll() {
+      const audit = runAudit(state.content, state.folderName, state.bundledFiles, state.scriptContents);
+      state.lastAudit = audit;
+      const rubric = effectiveRubric(audit);
+      const readiness = computeReadiness(audit, rubric);
+
+      const hPill = document.getElementById('headerReadiness');
+      hPill.textContent = readiness;
+      hPill.setAttribute('style', badgeStyle(readiness));
+
+      document.getElementById('lineCountLabel').textContent = `${audit.lines} / 500`;
+      const lineBar = document.getElementById('lineBar');
+      lineBar.style.width = `${Math.min(100, Math.round((audit.lines / 500) * 100))}%`;
+      lineBar.style.background = audit.lines > 500 ? 'var(--error)' : audit.lines > 400 ? 'var(--warning)' : 'var(--success)';
+
+      document.getElementById('tokenCountLabel').textContent = `~${audit.estTokens.toLocaleString()} / 5,000`;
+      const tokBar = document.getElementById('tokenBar');
+      tokBar.style.width = `${Math.min(100, Math.round((audit.estTokens / 5000) * 100))}%`;
+      tokBar.style.background = audit.estTokens > 5000 ? 'var(--error)' : audit.estTokens > 4000 ? 'var(--warning)' : 'var(--success)';
+
+      document.getElementById('errCount').textContent = audit.issues.filter(i => i.severity === 'error').length;
+      document.getElementById('warnCount').textContent = audit.issues.filter(i => i.severity === 'warning').length;
+      document.getElementById('infoCount').textContent = audit.issues.filter(i => i.severity === 'info').length;
+
+      document.getElementById('bundledCountLabel').textContent = `${audit.bundledFiles.length} ${audit.bundledFiles.length === 1 ? 'file' : 'files'}`;
+      const orphanEl = document.getElementById('orphanCountLabel');
+      orphanEl.textContent = `${audit.orphanedFiles.length} orphaned`;
+      orphanEl.style.color = audit.orphanedFiles.length > 0 ? 'var(--error)' : 'var(--success)';
+
+      const bundledList = document.getElementById('bundledList');
+      if (audit.bundledFiles.length === 0) {
+        bundledList.innerHTML = `<span class="muted">No bundled files listed. Lean single-file skills (&le;300 lines) score <strong>N/A</strong> on Progressive Disclosure.</span>`;
+      } else {
+        bundledList.innerHTML = audit.bundledFiles.map(rel => {
+          const isOrphan = audit.orphanedFiles.includes(rel);
+          const color = isOrphan ? 'var(--error)' : 'var(--success)';
+          return `<span class="chip mono" style="border-color:${color};background:color-mix(in srgb, ${color} 10%, transparent);">
+            <span style="color:${color};font-weight:600;">${isOrphan ? '✕ Orphan' : '✓ Linked'}</span>
+            <span>${escapeHtml(rel)}</span>
+            <button data-remove-bundled="${escapeHtml(rel)}" title="Remove">&times;</button>
+          </span>`;
+        }).join('');
+        bundledList.querySelectorAll('[data-remove-bundled]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-remove-bundled');
+            state.bundledFiles = state.bundledFiles.filter(f => f !== target);
+            delete state.scriptContents[target];
+            renderAll();
+          });
+        });
+      }
+
+      const visible = state.filter === 'all' ? audit.issues : audit.issues.filter(i => i.severity === state.filter);
+      const findingsEl = document.getElementById('findingsList');
+      if (visible.length === 0) {
+        findingsEl.innerHTML = `<div class="finding" style="color:var(--success);">No ${state.filter === 'all' ? '' : state.filter + ' '}findings — looking clean!</div>`;
+      } else {
+        findingsEl.innerHTML = visible.map(item => {
+          const hint = FIX_HINTS[item.code] || '';
+          return `<div class="finding">
+            <div class="finding-top">
+              <span style="color:${sevColor(item.severity)};font-weight:700;text-transform:uppercase;">${item.severity}</span>
+              <code>${escapeHtml(item.code)}</code>
+            </div>
+            <p>${escapeHtml(item.message)}</p>
+            ${hint ? `<p class="muted"><strong>Fix:</strong> ${escapeHtml(hint)}</p>` : ''}
+          </div>`;
+        }).join('');
+      }
+
+      renderRubricChart(rubric);
+
+      const rubricRows = document.getElementById('rubricRows');
+      rubricRows.innerHTML = DIMENSIONS.map(d => {
+        const val = rubric[d.key];
+        const isManual = Boolean(state.manualRubric[d.key]);
+        const pills = RATINGS.map(r => {
+          const active = val === r;
+          const style = active ? badgeStyle(r) : '';
+          return `<button data-dim="${d.key}" data-val="${r}" class="rubric-pill" style="${style}">${r}</button>`;
+        }).join('');
+        return `<div class="rubric-row">
+          <div>
+            <div style="font-size:12px;font-weight:600;">${d.label} ${isManual ? '<span style="color:var(--link);font-weight:500;">(edited)</span>' : ''}</div>
+            <div class="muted">${d.hint}</div>
+          </div>
+          <div class="rubric-pills">${pills}</div>
+        </div>`;
+      }).join('');
+
+      rubricRows.querySelectorAll('.rubric-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.manualRubric[btn.getAttribute('data-dim')] = btn.getAttribute('data-val');
+          renderAll();
+        });
+      });
+
+      const exportItems = state.pinned.length > 0 ? state.pinned : [{ ...audit, rubric, readiness }];
+      document.getElementById('markdownPreview').textContent = buildMarkdownReport(exportItems);
+      document.getElementById('rewritePromptPreview').textContent = buildRewritePrompt(audit, rubric, readiness);
+      renderCompare();
+    }
+
+    function renderRubricChart(rubric) {
+      const counts = { Strong: 0, Moderate: 0, Weak: 0, 'N/A': 0 };
+      Object.values(rubric).forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+      const segs = [
+        { label: 'Strong', count: counts.Strong, color: 'var(--success)' },
+        { label: 'Moderate', count: counts.Moderate, color: 'var(--warning)' },
+        { label: 'Weak', count: counts.Weak, color: 'var(--error)' },
+        { label: 'N/A', count: counts['N/A'], color: 'var(--muted)' },
+      ].filter(s => s.count > 0);
+      let x = 0;
+      const rects = segs.map(s => {
+        const w = (s.count / DIMENSIONS.length) * 100;
+        const r = `<rect x="${x}%" y="0" width="${w}%" height="10" fill="${s.color}"></rect>`;
+        x += w;
+        return r;
+      }).join('');
+      const legend = segs.map(s => `<span class="legend-item"><span class="swatch" style="background:${s.color};"></span>${s.label}: <strong style="color:var(--fg);">${s.count}</strong></span>`).join('');
+      document.getElementById('rubricChart').innerHTML = `<svg width="100%" height="10" viewBox="0 0 100 10" preserveAspectRatio="none" style="border-radius:999px;overflow:hidden;display:block;">${rects}</svg><div class="legend">${legend}</div>`;
+    }
+
+    function buildMarkdownReport(items) {
+      const lines = ['### Agent Skill Audit Scorecard', ''];
+      lines.push('| Dimension | ' + items.map(it => '`' + it.name + '`').join(' | ') + ' |');
+      lines.push('| :--- | ' + items.map(() => ':---:').join(' | ') + ' |');
+      for (const d of DIMENSIONS) lines.push(`| ${d.label} | ` + items.map(it => it.rubric[d.key]).join(' | ') + ' |');
+      lines.push('| **Readiness** | ' + items.map(it => `**${it.readiness}**`).join(' | ') + ' |');
+      lines.push('');
+      for (const it of items) {
+        lines.push(`### \`${it.name}\` (${it.lines} lines, ~${it.estTokens.toLocaleString()} tokens, ${it.bundledFiles.length} bundled files)`);
+        if (it.issues.length === 0) lines.push('- No structural or heuristic defects detected.');
+        else for (const iss of it.issues) lines.push(`- **[${iss.severity.toUpperCase()}] \`${iss.code}\`**: ${iss.message}`);
+        lines.push('');
+      }
+      return lines.join('\n').trim();
+    }
+
+    function buildRewritePrompt(audit, rubric, readiness) {
+      const actionable = audit.issues.filter(i => i.severity === 'error' || i.severity === 'warning');
+      const weakDims = DIMENSIONS.filter(d => rubric[d.key] === 'Weak' || rubric[d.key] === 'Moderate').map(d => `${d.label} (${rubric[d.key]})`);
+      const lines = [
+        `Use /skill-craft to refactor the "${audit.name}" skill based on this audit (${readiness}; ${audit.lines} lines, ~${audit.estTokens} tokens).`,
+        '',
+        'Prioritized issues to fix:',
+      ];
+      if (actionable.length === 0 && audit.issues.length === 0) {
+        lines.push('- No structural defects found — do a light pass on domain specificity and trigger phrasings only.');
+      } else {
+        (actionable.length > 0 ? actionable : audit.issues).forEach((iss, idx) => {
+          lines.push(`${idx + 1}. [${iss.severity.toUpperCase()} ${iss.code}] ${iss.message}${FIX_HINTS[iss.code] ? ' → ' + FIX_HINTS[iss.code] : ''}`);
+        });
+      }
+      if (weakDims.length > 0) lines.push('', `Dimensions needing attention: ${weakDims.join(', ')}.`);
+      lines.push('', 'Keep SKILL.md lean, preserve domain-specific rules, and validate all bundled file references before finishing.');
+      return lines.join('\n');
+    }
+
+    function renderCompare() {
+      document.getElementById('compareBadge').textContent = state.pinned.length;
+      const el = document.getElementById('compareContainer');
+      if (state.pinned.length === 0) {
+        el.innerHTML = `<div class="finding" style="text-align:center;padding:24px;color:var(--muted);">No skills pinned yet. Click <strong>+ Pin Current</strong> or <strong>Load 3 Audited Samples</strong> above to compare skills side-by-side.</div>`;
+        return;
+      }
+      const headCols = state.pinned.map((p, idx) => `<th class="text-center">
+        <div style="display:inline-flex;align-items:center;gap:6px;">
+          <code>${escapeHtml(p.name)}</code>
+          <button data-unpin="${idx}" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;" title="Remove">&times;</button>
+        </div>
+        <div class="muted" style="font-weight:400;margin-top:2px;">${p.lines} lines · ${p.bundledFiles.length} files</div>
+      </th>`).join('');
+      const rows = DIMENSIONS.map(d => `<tr>
+        <td style="font-weight:600;white-space:nowrap;">${d.label}</td>
+        ${state.pinned.map(p => `<td class="text-center"><span class="pill" style="${badgeStyle(p.rubric[d.key])}">${p.rubric[d.key]}</span></td>`).join('')}
+      </tr>`).join('');
+      const readinessRow = `<tr>
+        <td style="font-weight:700;">Readiness</td>
+        ${state.pinned.map(p => `<td class="text-center"><span class="pill" style="${badgeStyle(p.readiness)}">${p.readiness}</span></td>`).join('')}
+      </tr>`;
+      el.innerHTML = `<table><thead><tr><th>Dimension</th>${headCols}</tr></thead><tbody>${rows}${readinessRow}</tbody></table>`;
+      el.querySelectorAll('[data-unpin]').forEach(btn => {
+        btn.addEventListener('click', () => { state.pinned.splice(Number(btn.getAttribute('data-unpin')), 1); renderAll(); });
+      });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      let skillFile = files.find(f => f.name === 'SKILL.md');
+      if (!skillFile && files.length === 1 && files[0].name.endsWith('.md')) skillFile = files[0];
+      const bundled = [], scripts = {};
+      let inferredFolder = state.folderName;
+      for (const f of files) {
+        const parts = (f.webkitRelativePath || f.name).split('/').filter(Boolean);
+        if (parts.length >= 2 && f === skillFile) inferredFolder = parts[parts.length - 2];
+        const subIdx = parts.findIndex(p => ['references', 'scripts', 'assets', 'examples', 'resources'].includes(p));
+        if (subIdx !== -1) {
+          const relPath = parts.slice(subIdx).join('/');
+          bundled.push(relPath);
+          if (parts[subIdx] === 'scripts') scripts[relPath] = await f.text();
+        }
+      }
+      if (skillFile) { state.content = await skillFile.text(); document.getElementById('skillEditor').value = state.content; }
+      if (inferredFolder) { state.folderName = inferredFolder; document.getElementById('folderNameInput').value = inferredFolder; }
+      if (bundled.length > 0 || skillFile) { state.bundledFiles = bundled; state.scriptContents = scripts; }
+      state.manualRubric = {};
+      renderAll();
+      showToast(skillFile ? `Loaded ${skillFile.name} (${bundled.length} bundled files)` : `Added ${bundled.length} bundled file(s)`);
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.folderName = p.folder;
+      state.content = p.content;
+      state.bundledFiles = [...p.bundled];
+      state.scriptContents = { ...p.scripts };
+      state.manualRubric = {};
+      document.getElementById('folderNameInput').value = p.folder;
+      document.getElementById('skillEditor').value = p.content;
+      renderAll();
+    }
+
+    function pinCurrentSkill() {
+      const audit = state.lastAudit;
+      if (!audit) return;
+      const rubric = effectiveRubric(audit);
+      const snapshot = { ...audit, rubric, readiness: computeReadiness(audit, rubric) };
+      const idx = state.pinned.findIndex(p => p.name === snapshot.name);
+      if (idx >= 0) state.pinned[idx] = snapshot; else state.pinned.push(snapshot);
+      renderAll();
+      showToast(`Pinned "${snapshot.name}" to Compare`);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function copyText(text, label) {
+      try { await navigator.clipboard.writeText(text); showToast(`Copied ${label}`); }
+      catch { showToast('Clipboard blocked — select and copy manually'); }
+    }
+
+    // Events
+    document.getElementById('skillEditor').addEventListener('input', e => { state.content = e.target.value; renderAll(); });
+    document.getElementById('folderNameInput').addEventListener('input', e => { state.folderName = e.target.value; renderAll(); });
+    document.getElementById('folderInput').addEventListener('change', e => handleFiles(e.target.files));
+    document.getElementById('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+    document.getElementById('presetSelect').addEventListener('change', e => { if (e.target.value) { loadPreset(e.target.value); showToast(`Loaded sample: ${e.target.value}`); } });
+    document.getElementById('clearEditorBtn').addEventListener('click', () => {
+      state.content = ''; state.folderName = ''; state.bundledFiles = []; state.scriptContents = {}; state.manualRubric = {};
+      document.getElementById('skillEditor').value = ''; document.getElementById('folderNameInput').value = ''; document.getElementById('presetSelect').value = '';
+      renderAll();
+    });
+    document.getElementById('addBundledBtn').addEventListener('click', () => {
+      const inp = document.getElementById('addBundledInput');
+      const val = inp.value.trim().replace(/^\.\//, '');
+      if (!val) return;
+      if (!state.bundledFiles.includes(val)) state.bundledFiles.push(val);
+      inp.value = ''; renderAll();
+    });
+    document.getElementById('addBundledInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addBundledBtn').click(); } });
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+    document.getElementById('resetRubricBtn').addEventListener('click', () => { state.manualRubric = {}; renderAll(); showToast('Reset to auto-scored rubric'); });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        ['workbench', 'compare', 'export'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target));
+      });
+    });
+    ['pinCurrentBtn', 'pinCurrentMobileBtn', 'pinFromCompareBtn'].forEach(id => document.getElementById(id).addEventListener('click', pinCurrentSkill));
+    document.getElementById('loadAllSamplesBtn').addEventListener('click', () => {
+      state.pinned = ['debug-optimize-lcp', 'docusign-build', 'migrate-workflows'].map(k => {
+        const p = PRESETS[k];
+        const a = runAudit(p.content, p.folder, p.bundled, p.scripts);
+        const r = { ...a.autoRubric };
+        return { ...a, rubric: r, readiness: computeReadiness(a, r) };
+      });
+      renderAll();
+      showToast('Loaded 3 audited sample skills');
+    });
+    document.getElementById('clearCompareBtn').addEventListener('click', () => { state.pinned = []; renderAll(); });
+    ['copyPromptTopBtn', 'copyPromptMobileBtn', 'copyRewriteBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => copyText(document.getElementById('rewritePromptPreview').textContent, 'skill-craft rewrite prompt')));
+    document.getElementById('copyMdBtn').addEventListener('click', () => copyText(document.getElementById('markdownPreview').textContent, 'Markdown report'));
+    document.getElementById('downloadMdBtn').addEventListener('click', () => downloadFile(`${(state.lastAudit && state.lastAudit.name) || 'skill'}-audit.md`, document.getElementById('markdownPreview').textContent, 'text/markdown'));
+    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+      const items = state.pinned.length > 0 ? state.pinned : [{ ...state.lastAudit, rubric: effectiveRubric(state.lastAudit), readiness: computeReadiness(state.lastAudit, effectiveRubric(state.lastAudit)) }];
+      downloadFile('skill-audit.json', JSON.stringify({ skills: items }, null, 2), 'application/json');
+    });
+    const dz = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drop-active'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drop-active'); }));
+    dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+    initTheme();
+    document.getElementById('presetSelect').value = 'debug-optimize-lcp';
+    loadPreset('debug-optimize-lcp');
+  </script>
+</body>
+</html>
