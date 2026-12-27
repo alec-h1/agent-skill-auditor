@@ -1,5 +1,7 @@
 # Agent Skill Auditor
 
+[![Audit Skills & Run Tests](https://github.com/alec-h1/agent-skill-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/alec-h1/agent-skill-auditor/actions/workflows/ci.yml)
+
 A **browser GUI** and **zero-dependency Python CLI** for auditing Agent Skills (`SKILL.md` + bundled `references/`, `scripts/`, `assets/`) against the [Agent Skills Best Practices](https://agentskills.io/skill-creation/best-practices).
 
 ## Live Browser GUI (No Setup Needed)

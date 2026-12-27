@@ -3,67 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agent Skill Auditor</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none';" />
+  <title>Agent Skill Auditor — Audit SKILL.md Against Best Practices</title>
+  <meta name="description" content="Audit Agent Skills (SKILL.md and bundled references/scripts) for token budget, YAML traps, orphaned files, and best practices — 100% locally in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Agent Skill Auditor" />
+  <meta property="og:description" content="Audit SKILL.md and bundled resources against Agent Skills Best Practices — instant browser GUI + zero-dependency Python CLI." />
+  <meta property="og:url" content="https://alec-h1.github.io/agent-skill-auditor/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Agent Skill Auditor" />
+  <meta name="twitter:description" content="Audit SKILL.md and bundled resources against Agent Skills Best Practices — 100% client-side, zero CLI required." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f6f8fa;
+      --bg: #f8f8fa;
       --card: #ffffff;
-      --content: #f1f4f8;
-      --border: #d0d7de;
-      --card-border: #e5e9ef;
-      --fg: #1f2328;
-      --muted: #59636e;
-      --code: #0a3069;
-      --primary: #0969da;
+      --content: #f2f2f5;
+      --border: #d4d4d8;
+      --card-border: #e4e4e7;
+      --fg: #18181b;
+      --muted: #52525b;
+      --code: #9f1239;
+      --primary: #be123c;
       --primary-fg: #ffffff;
-      --secondary: #eef2f6;
-      --secondary-fg: #1f2328;
-      --link: #0969da;
-      --success: #1a7f37;
-      --warning: #9a6700;
-      --error: #cf222e;
-      --shadow: 0 1px 2px rgba(31, 35, 40, 0.05);
+      --secondary: #ededf0;
+      --secondary-fg: #18181b;
+      --link: #be123c;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --shadow: 0 1px 2px rgba(9, 9, 11, 0.05);
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #0d1117;
-        --card: #161b22;
-        --content: #0d1117;
-        --border: #30363d;
-        --card-border: #21262d;
-        --fg: #e6edf3;
-        --muted: #8b949e;
-        --code: #79c0ff;
-        --primary: #2f81f7;
+        --bg: #09090b;
+        --card: #141418;
+        --content: #0d0d11;
+        --border: #27272a;
+        --card-border: #1f1f23;
+        --fg: #f4f4f5;
+        --muted: #a1a1aa;
+        --code: #fda4af;
+        --primary: #e11d48;
         --primary-fg: #ffffff;
-        --secondary: #21262d;
-        --secondary-fg: #e6edf3;
-        --link: #58a6ff;
-        --success: #3fb950;
-        --warning: #d29922;
-        --error: #f85149;
-        --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        --secondary: #202026;
+        --secondary-fg: #f4f4f5;
+        --link: #fb7185;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
       }
     }
     :root[data-theme="dark"] {
-      --bg: #0d1117;
-      --card: #161b22;
-      --content: #0d1117;
-      --border: #30363d;
-      --card-border: #21262d;
-      --fg: #e6edf3;
-      --muted: #8b949e;
-      --code: #79c0ff;
-      --primary: #2f81f7;
+      --bg: #09090b;
+      --card: #141418;
+      --content: #0d0d11;
+      --border: #27272a;
+      --card-border: #1f1f23;
+      --fg: #f4f4f5;
+      --muted: #a1a1aa;
+      --code: #fda4af;
+      --primary: #e11d48;
       --primary-fg: #ffffff;
-      --secondary: #21262d;
-      --secondary-fg: #e6edf3;
-      --link: #58a6ff;
-      --success: #3fb950;
-      --warning: #d29922;
-      --error: #f85149;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --secondary: #202026;
+      --secondary-fg: #f4f4f5;
+      --link: #fb7185;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -358,6 +368,19 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
       z-index: 100;
     }
+    .demo-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      background: color-mix(in srgb, var(--primary) 8%, var(--card));
+      font-size: 12px;
+      color: var(--fg);
+    }
     footer {
       text-align: center;
       font-size: 12px;
@@ -373,14 +396,35 @@
 
     <!-- Header -->
     <header class="card header">
-      <div>
-        <div class="title-row">
-          <h1>Agent Skill Auditor</h1>
-          <span id="headerReadiness" class="pill">Ship Ready</span>
+      <div style="display:flex;align-items:flex-start;gap:12px;">
+        <svg width="36" height="36" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;margin-top:2px;">
+          <defs>
+            <linearGradient id="hdr-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#18181b"/>
+              <stop offset="100%" stop-color="#09090b"/>
+            </linearGradient>
+            <linearGradient id="hdr-crimson" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f43f5e"/>
+              <stop offset="100%" stop-color="#be123c"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="url(#hdr-bg)"/>
+          <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#e11d48" stroke-opacity="0.45" stroke-width="2"/>
+          <path d="M32 9L13 16.5V31c0 12.2 8 22.3 19 25.5C43 53.3 51 43.2 51 31V16.5L32 9z" fill="url(#hdr-crimson)"/>
+          <path d="M32 9v47.5C43 53.3 51 43.2 51 31V16.5L32 9z" fill="#09090b" fill-opacity="0.28"/>
+          <path d="M32 14.5L18 20v10.8c0 9.1 5.9 16.7 14 19.4 8.1-2.7 14-10.3 14-19.4V20L32 14.5z" fill="#09090b"/>
+          <path d="M21 25h9" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M22.5 34l6.5 6.5L43 24.5" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="title-row">
+            <h1>Agent Skill Auditor</h1>
+            <span id="headerReadiness" class="pill">Ship Ready</span>
+          </div>
+          <p class="subtitle">
+            Audit <code>SKILL.md</code> and bundled resources against Agent Skills Best Practices — runs 100% locally in your browser.
+          </p>
         </div>
-        <p class="subtitle">
-          Audit <code>SKILL.md</code> and bundled resources against Agent Skills Best Practices — runs 100% locally in your browser.
-        </p>
       </div>
       <div class="actions">
         <label class="btn btn-primary">
@@ -404,6 +448,14 @@
         <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle light/dark theme">Theme</button>
       </div>
     </header>
+
+    <!-- Demo Sample Banner -->
+    <div id="demoBanner" class="demo-banner">
+      <span>
+        <strong>Demo mode:</strong> Inspecting sample <code id="demoSampleName">debug-optimize-lcp</code>. Paste your own <code>SKILL.md</code>, drag &amp; drop files, or click <strong>Open Folder</strong> to audit yours.
+      </span>
+      <button id="dismissDemoBtn" class="btn btn-sm btn-ghost">Dismiss</button>
+    </div>
 
     <!-- Tabs -->
     <nav class="tabs-bar">
@@ -569,9 +621,9 @@
     </section>
 
     <footer>
-      Grounded in <a href="https://agentskills.io/skill-creation/best-practices" target="_blank" rel="noopener">Agent Skills Best Practices</a> ·
-      <a href="https://github.com/alec-h1/agent-skill-auditor" target="_blank" rel="noopener">Source &amp; Python CLI on GitHub</a> ·
-      Zero network calls — your files never leave your browser.
+      Grounded in <a href="https://agentskills.io/skill-creation/best-practices" target="_blank" rel="noopener noreferrer">Agent Skills Best Practices</a> ·
+      <a href="https://github.com/alec-h1/agent-skill-auditor" target="_blank" rel="noopener noreferrer">Source &amp; Python CLI on GitHub</a> ·
+      Zero network calls — your files never leave your browser. · &copy; 2026 alec-h1. All Rights Reserved.
     </footer>
 
     <div id="toast" class="toast hidden"></div>
@@ -1228,6 +1280,8 @@ Perform a read-only, evidence-based audit of one or more existing Agent Skills.
       if (inferredFolder) { state.folderName = inferredFolder; document.getElementById('folderNameInput').value = inferredFolder; }
       if (bundled.length > 0 || skillFile) { state.bundledFiles = bundled; state.scriptContents = scripts; }
       state.manualRubric = {};
+      document.getElementById('presetSelect').value = '';
+      document.getElementById('demoBanner').classList.add('hidden');
       renderAll();
       showToast(skillFile ? `Loaded ${skillFile.name} (${bundled.length} bundled files)` : `Added ${bundled.length} bundled file(s)`);
     }
@@ -1242,6 +1296,8 @@ Perform a read-only, evidence-based audit of one or more existing Agent Skills.
       state.manualRubric = {};
       document.getElementById('folderNameInput').value = p.folder;
       document.getElementById('skillEditor').value = p.content;
+      document.getElementById('demoSampleName').textContent = p.folder;
+      document.getElementById('demoBanner').classList.remove('hidden');
       renderAll();
     }
 
@@ -1270,7 +1326,14 @@ Perform a read-only, evidence-based audit of one or more existing Agent Skills.
     }
 
     // Events
-    document.getElementById('skillEditor').addEventListener('input', e => { state.content = e.target.value; renderAll(); });
+    document.getElementById('dismissDemoBtn').addEventListener('click', () => {
+      document.getElementById('demoBanner').classList.add('hidden');
+    });
+    document.getElementById('skillEditor').addEventListener('input', e => {
+      state.content = e.target.value;
+      document.getElementById('demoBanner').classList.add('hidden');
+      renderAll();
+    });
     document.getElementById('folderNameInput').addEventListener('input', e => { state.folderName = e.target.value; renderAll(); });
     document.getElementById('folderInput').addEventListener('change', e => handleFiles(e.target.files));
     document.getElementById('fileInput').addEventListener('change', e => handleFiles(e.target.files));
@@ -1278,6 +1341,7 @@ Perform a read-only, evidence-based audit of one or more existing Agent Skills.
     document.getElementById('clearEditorBtn').addEventListener('click', () => {
       state.content = ''; state.folderName = ''; state.bundledFiles = []; state.scriptContents = {}; state.manualRubric = {};
       document.getElementById('skillEditor').value = ''; document.getElementById('folderNameInput').value = ''; document.getElementById('presetSelect').value = '';
+      document.getElementById('demoBanner').classList.add('hidden');
       renderAll();
     });
     document.getElementById('addBundledBtn').addEventListener('click', () => {
