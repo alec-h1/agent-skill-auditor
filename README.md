@@ -42,3 +42,7 @@ python3 -m unittest discover -s tests -v
 This repository also stores versioned copies of the two companion skills in `.agents/skills/`:
 - **`.agents/skills/skill-craft`** — Lean skill authoring and refactoring workflow.
 - **`.agents/skills/skill-audit`** — Structured read-only skill audit workflow, rubric, and structural linter.
+
+## License
+
+Copyright © 2026 `alec-h1`. All Rights Reserved. See [LICENSE](./LICENSE) for details.
